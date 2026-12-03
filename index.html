@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>연구 작업실</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  /* One-screen app shell: fixed top bar + full-bleed tool viewport.
+     Tools are embedded in iframes, created on first visit and kept alive. */
+  :root {
+    --bg: #f4f6f4;
+    --surface: #ffffff;
+    --surface-2: #eef1ef;
+    --ink: #1c2420;
+    --ink-soft: #52605a;
+    --ink-faint: #8a978f;
+    --line: #dde3df;
+    --line-strong: #c7d0ca;
+    --accent: #2f7d5b;
+    --accent-ink: #ffffff;
+    --stage-1: #2b6b86;
+    --stage-2: #2f7d5b;
+    --stage-3: #7a5bb0;
+    --stage-4: #b9792a;
+    --shadow: 0 1px 2px rgba(28,36,32,.06), 0 10px 30px rgba(28,36,32,.07);
+    --shadow-hover: 0 2px 4px rgba(28,36,32,.08), 0 18px 44px rgba(28,36,32,.12);
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg:#11160f; --surface:#1a211a; --surface-2:#222a22;
+      --ink:#eef2ec; --ink-soft:#b4beb6; --ink-faint:#7d8a7f;
+      --line:#2d372d; --line-strong:#3a473a;
+      --accent:#6fc79b; --accent-ink:#0e140e;
+      --stage-1:#74b9d4; --stage-2:#6fc79b; --stage-3:#b79be0; --stage-4:#e0a25a;
+      --shadow:0 1px 2px rgba(0,0,0,.3), 0 12px 32px rgba(0,0,0,.34);
+      --shadow-hover:0 2px 6px rgba(0,0,0,.34), 0 20px 48px rgba(0,0,0,.44);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg:#11160f; --surface:#1a211a; --surface-2:#222a22;
+    --ink:#eef2ec; --ink-soft:#b4beb6; --ink-faint:#7d8a7f;
+    --line:#2d372d; --line-strong:#3a473a;
+    --accent:#6fc79b; --accent-ink:#0e140e;
+    --stage-1:#74b9d4; --stage-2:#6fc79b; --stage-3:#b79be0; --stage-4:#e0a25a;
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 12px 32px rgba(0,0,0,.34);
+    --shadow-hover:0 2px 6px rgba(0,0,0,.34), 0 20px 48px rgba(0,0,0,.44);
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans KR", system-ui, -apple-system, sans-serif;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ---- top bar ---- */
+  .topbar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 14px;
+    height: 56px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    z-index: 10;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-family: "Noto Serif KR", serif;
+    font-weight: 700;
+    font-size: 1.12rem;
+    color: var(--ink);
+    text-decoration: none;
+    white-space: nowrap;
+    flex: 0 0 auto;
+  }
+  .brand .dot {
+    width: 11px; height: 11px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
+  }
+  .tabs {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs a {
+    --c: var(--accent);
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 13px;
+    border-radius: 9px;
+    font-size: .95rem;
+    font-weight: 500;
+    color: var(--ink-soft);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background .14s ease, color .14s ease;
+  }
+  .tabs a .tnum {
+    font-size: .72rem;
+    font-weight: 700;
+    color: var(--c);
+    font-variant-numeric: tabular-nums;
+  }
+  .tabs a:hover { background: var(--surface-2); color: var(--ink); }
+  .tabs a.active { background: color-mix(in srgb, var(--c) 14%, transparent); color: var(--ink); }
+  .tabs a.active::after {
+    content: ""; position: absolute; left: 13px; right: 13px; bottom: -1px;
+    height: 2px; background: var(--c); border-radius: 2px;
+  }
+  .t-analyze { --c: var(--stage-1); }
+  .t-evidence { --c: var(--stage-2); }
+  .t-reference { --c: var(--stage-3); }
+  .t-survey { --c: var(--stage-4); }
+
+  .popout {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 13px;
+    border: 1px solid var(--line-strong);
+    border-radius: 9px;
+    font-size: .88rem;
+    font-weight: 600;
+    color: var(--ink-soft);
+    text-decoration: none;
+    background: var(--surface);
+    transition: border-color .14s ease, color .14s ease;
+  }
+  .popout:hover { color: var(--ink); border-color: var(--ink-faint); }
+  .popout[hidden] { display: none; }
+
+  /* ---- viewport ---- */
+  .stage {
+    flex: 1 1 auto;
+    position: relative;
+    min-height: 0;
+  }
+  .frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: var(--surface);
+  }
+  .frame[hidden] { display: none; }
+
+  .loading {
+    position: absolute;
+    inset: 0;
+    display: none;
+    place-items: center;
+    background: var(--bg);
+    color: var(--ink-faint);
+    font-size: .95rem;
+    z-index: 5;
+  }
+  .loading.show { display: grid; }
+  .spinner {
+    width: 30px; height: 30px; margin-bottom: 12px;
+    border: 3px solid var(--line-strong);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+  }
+  .loading .inner { display: grid; justify-items: center; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+
+  /* ---- home view ---- */
+  #view-home {
+    position: absolute;
+    inset: 0;
+    overflow-y: auto;
+    background: var(--bg);
+  }
+  #view-home[hidden] { display: none; }
+  .home-inner {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: clamp(26px, 4vw, 52px) clamp(16px, 4vw, 36px) 44px;
+  }
+  .eyebrow {
+    margin: 0 0 12px; font-size: .78rem; font-weight: 700;
+    letter-spacing: .14em; text-transform: uppercase; color: var(--accent);
+  }
+  .home-inner h1 {
+    font-family: "Noto Serif KR", serif; font-weight: 700;
+    font-size: clamp(1.8rem, 5vw, 2.6rem); line-height: 1.2;
+    margin: 0 0 14px; letter-spacing: -.01em; text-wrap: balance;
+  }
+  .home-inner .lede {
+    margin: 0 0 30px; color: var(--ink-soft);
+    font-size: clamp(1rem, 2.2vw, 1.1rem); max-width: 60ch;
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+  @media (max-width: 680px) { .cards { grid-template-columns: 1fr; } }
+  .card {
+    --c: var(--accent);
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--c);
+    border-radius: 14px;
+    padding: 20px 20px 22px;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    font: inherit;
+    color: inherit;
+    transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+  }
+  .card:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); }
+  .card:focus-visible { outline: 3px solid var(--c); outline-offset: 3px; }
+  .c-head { display: flex; align-items: center; gap: 10px; }
+  .c-step {
+    display: grid; place-items: center; width: 30px; height: 30px;
+    border-radius: 8px; font-weight: 700; font-size: .95rem;
+    background: color-mix(in srgb, var(--c) 16%, transparent); color: var(--c);
+    font-variant-numeric: tabular-nums;
+  }
+  .c-stage { font-size: .8rem; font-weight: 700; letter-spacing: .03em; color: var(--c); }
+  .card h3 { font-family: "Noto Serif KR", serif; font-size: 1.22rem; margin: 4px 0 0; }
+  .card p { margin: 0; color: var(--ink-soft); font-size: .93rem; }
+  .card .go { margin-top: 6px; font-size: .9rem; font-weight: 700; color: var(--c); }
+  .t1 { --c: var(--stage-1); }
+  .t2 { --c: var(--stage-2); }
+  .t3 { --c: var(--stage-3); }
+  .t4 { --c: var(--stage-4); }
+  .home-note {
+    margin: 26px 0 0; padding-top: 18px; border-top: 1px solid var(--line);
+    color: var(--ink-faint); font-size: .85rem;
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#home"><span class="dot"></span>연구 작업실</a>
+    <nav class="tabs" id="tabs" aria-label="도구">
+      <a data-route="home" href="#home">홈</a>
+      <a data-route="analyze" class="t-analyze" href="#analyze"><span class="tnum">1</span>논문 분석</a>
+      <a data-route="evidence" class="t-evidence" href="#evidence"><span class="tnum">2</span>근거 찾기</a>
+      <a data-route="reference" class="t-reference" href="#reference"><span class="tnum">3</span>참고문헌 검사</a>
+      <a data-route="survey" class="t-survey" href="#survey"><span class="tnum">4</span>설문 제작</a>
+    </nav>
+    <a class="popout" id="popout" target="_blank" rel="noopener" hidden>새 탭에서 열기 ↗</a>
+  </header>
+
+  <div class="stage" id="stage">
+    <section id="view-home">
+      <div class="home-inner">
+        <p class="eyebrow">스포츠경영 연구 올인원</p>
+        <h1>논문 연구에 필요한 네 가지를 한곳에서</h1>
+        <p class="lede">논문을 이해하고, 근거를 찾고, 참고문헌을 점검하고, 설문으로 자료를 모읍니다. 위 메뉴에서 바로 전환하거나, 아래 카드를 눌러 시작하세요.</p>
+        <div class="cards">
+          <button class="card t1" data-route="analyze">
+            <div class="c-head"><span class="c-step">1</span><span class="c-stage">논문 이해</span></div>
+            <h3>논문 분석 리포트</h3>
+            <p>PDF를 올리면 요약·연구방법·인용·갭 분석을 한국어 리포트로. 선행연구 정리표와 비슷한 연구 찾기까지.</p>
+            <span class="go">시작하기 →</span>
+          </button>
+          <button class="card t2" data-route="evidence">
+            <div class="c-head"><span class="c-step">2</span><span class="c-stage">근거 찾기</span></div>
+            <h3>근거찾기</h3>
+            <p>가진 논문에서 내 주장을 뒷받침하는 문장을 찾아, 원문 페이지에 형광펜으로 표시해 줍니다.</p>
+            <span class="go">시작하기 →</span>
+          </button>
+          <button class="card t3" data-route="reference">
+            <div class="c-head"><span class="c-step">3</span><span class="c-stage">참고문헌 점검</span></div>
+            <h3>참고문헌 검사기</h3>
+            <p>한국체육학회·한국스포츠산업경영학회 규정에 맞게 참고문헌·본문 인용·교차검사를 해 줍니다.</p>
+            <span class="go">시작하기 →</span>
+          </button>
+          <button class="card t4" data-route="survey">
+            <div class="c-head"><span class="c-step">4</span><span class="c-stage">자료 수집</span></div>
+            <h3>스마트 설문지</h3>
+            <p>문항을 만들고 번역·척도·삽화를 다듬어 구글폼으로 바로 배포합니다.</p>
+            <span class="go">시작하기 →</span>
+          </button>
+        </div>
+        <p class="home-note">각 도구는 이 화면 안에서 열립니다. 로그인이나 파일 업로드가 잘 안 되면 오른쪽 위 <strong>새 탭에서 열기 ↗</strong>로 전체 화면에서 쓰세요.</p>
+      </div>
+    </section>
+
+    <div class="loading" id="loading"><div class="inner"><div class="spinner"></div><span>불러오는 중…</span></div></div>
+  </div>
+
+  <script>
+    var TOOLS = {
+      analyze:   { title: "논문 분석", url: "https://sports-paper-analyzer.streamlit.app/?embed=true", open: "https://sports-paper-analyzer.streamlit.app/" },
+      evidence:  { title: "근거 찾기", url: "https://evidence-reference-finder.tensol6274.chatgpt.site", open: "https://evidence-reference-finder.tensol6274.chatgpt.site" },
+      reference: { title: "참고문헌 검사", url: "https://163debug.github.io/kahperd-reference-checker/", open: "https://163debug.github.io/kahperd-reference-checker/" },
+      survey:    { title: "설문 제작", url: "https://smart-survey-studio.temuulen120105.chatgpt.site/", open: "https://smart-survey-studio.temuulen120105.chatgpt.site/" }
+    };
+    var stage = document.getElementById("stage");
+    var home = document.getElementById("view-home");
+    var loading = document.getElementById("loading");
+    var popout = document.getElementById("popout");
+    var tabs = document.getElementById("tabs");
+    var frames = {};   // route -> iframe (kept alive once created)
+    var loaded = {};   // route -> true once its iframe has fired load
+    var currentRoute = "home";
+
+    function routeFromHash() {
+      var h = (location.hash || "#home").slice(1);
+      return TOOLS[h] ? h : "home";
+    }
+
+    function setActive(route) {
+      var links = tabs.querySelectorAll("a");
+      for (var i = 0; i < links.length; i++) {
+        links[i].classList.toggle("active", links[i].getAttribute("data-route") === route);
+      }
+    }
+
+    function makeFrame(route) {
+      var tool = TOOLS[route];
+      var f = document.createElement("iframe");
+      f.className = "frame";
+      f.setAttribute("allow", "clipboard-read; clipboard-write");
+      f.title = tool.title;
+      f.hidden = true;
+      f.addEventListener("load", function () {
+        loaded[route] = true;
+        if (currentRoute === route) loading.classList.remove("show");
+      });
+      f.src = tool.url;
+      stage.insertBefore(f, loading);
+      frames[route] = f;
+      return f;
+    }
+
+    function preload(route) {
+      if (TOOLS[route] && !frames[route]) makeFrame(route);
+    }
+
+    function show(route) {
+      currentRoute = route;
+      setActive(route);
+      for (var k in frames) frames[k].hidden = true;
+
+      if (route === "home") {
+        home.hidden = false;
+        loading.classList.remove("show");
+        popout.hidden = true;
+        document.title = "연구 작업실";
+        return;
+      }
+
+      home.hidden = true;
+      var tool = TOOLS[route];
+      document.title = tool.title + " · 연구 작업실";
+      popout.hidden = false;
+      popout.href = tool.open;
+
+      var f = frames[route] || makeFrame(route);
+      f.hidden = false;
+      if (loaded[route]) loading.classList.remove("show");
+      else loading.classList.add("show");
+    }
+
+    document.querySelectorAll(".card").forEach(function (b) {
+      b.addEventListener("click", function () { location.hash = b.getAttribute("data-route"); });
+    });
+    window.addEventListener("hashchange", function () { show(routeFromHash()); });
+
+    show(routeFromHash());
+    // Warm up the lightweight tools in the background so switching is instant.
+    setTimeout(function () { ["reference", "evidence", "survey"].forEach(preload); }, 700);
+  </script>
+</body>
+</html>
