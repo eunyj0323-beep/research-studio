@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>연구 작업실</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='10' fill='%232f7d5b'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@600;700&display=swap" rel="stylesheet">
@@ -93,6 +94,7 @@
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
   }
   .tabs {
+    position: relative; /* offsetParent for the active-tab scroll math */
     display: flex;
     align-items: center;
     gap: 2px;
@@ -152,19 +154,30 @@
   .popout:hover { color: var(--ink); border-color: var(--ink-faint); }
   .popout[hidden] { display: none; }
 
+  /* Phones: give the tool menu the room. Logo dot stays; the pop-out keeps only its arrow. */
+  @media (max-width: 560px) {
+    .topbar { gap: 8px; padding: 0 10px; }
+    .brand .name { display: none; }
+    .tabs a { padding: 8px 10px; font-size: .9rem; }
+    .popout { padding: 8px 11px; font-size: 1rem; }
+    .popout .label { display: none; }
+  }
+
   /* ---- viewport ---- */
   .stage {
     flex: 1 1 auto;
     position: relative;
     min-height: 0;
   }
+  /* Transparent so the loading indicator behind it shows until the tool paints its own page. */
   .frame {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     border: 0;
-    background: var(--surface);
+    background: transparent;
+    z-index: 1;
   }
   .frame[hidden] { display: none; }
 
@@ -176,7 +189,7 @@
     background: var(--bg);
     color: var(--ink-faint);
     font-size: .95rem;
-    z-index: 5;
+    z-index: 0; /* behind the iframes */
   }
   .loading.show { display: grid; }
   .spinner {
@@ -186,7 +199,46 @@
     border-radius: 50%;
     animation: spin .8s linear infinite;
   }
-  .loading .inner { display: grid; justify-items: center; }
+  .loading .inner { display: grid; justify-items: center; text-align: center; padding: 0 24px; }
+  .loading .sub { margin-top: 6px; font-size: .84rem; color: var(--ink-faint); max-width: 34ch; }
+  .loading .sub:empty { display: none; }
+
+  /* Non-blocking note shown while the Streamlit app may still be waking up. */
+  .hint {
+    position: absolute;
+    left: 50%;
+    bottom: 18px;
+    transform: translateX(-50%);
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    background: var(--ink);
+    color: var(--bg);
+    padding: 10px 10px 10px 16px;
+    border-radius: 12px;
+    font-size: .88rem;
+    line-height: 1.45;
+    box-shadow: var(--shadow-hover);
+  }
+  .hint[hidden] { display: none; }
+  .hint button {
+    flex: 0 0 auto;
+    background: transparent;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    font-size: 1.15rem;
+    line-height: 1;
+    padding: 4px 7px;
+    border-radius: 6px;
+    cursor: pointer;
+    opacity: .75;
+  }
+  .hint button:hover { opacity: 1; }
+  .hint button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   @keyframes spin { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
 
@@ -264,7 +316,7 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="#home"><span class="dot"></span>연구 작업실</a>
+    <a class="brand" href="#home" aria-label="연구 작업실 홈"><span class="dot"></span><span class="name">연구 작업실</span></a>
     <nav class="tabs" id="tabs" aria-label="도구">
       <a data-route="home" href="#home">홈</a>
       <a data-route="analyze" class="t-analyze" href="#analyze"><span class="tnum">1</span>논문 분석</a>
@@ -272,7 +324,7 @@
       <a data-route="reference" class="t-reference" href="#reference"><span class="tnum">3</span>참고문헌 검사</a>
       <a data-route="survey" class="t-survey" href="#survey"><span class="tnum">4</span>설문 제작</a>
     </nav>
-    <a class="popout" id="popout" target="_blank" rel="noopener" hidden>새 탭에서 열기 ↗</a>
+    <a class="popout" id="popout" target="_blank" rel="noopener" aria-label="새 탭에서 열기" hidden><span class="label">새 탭에서 열기</span> ↗</a>
   </header>
 
   <div class="stage" id="stage">
@@ -311,7 +363,11 @@
       </div>
     </section>
 
-    <div class="loading" id="loading"><div class="inner"><div class="spinner"></div><span>불러오는 중…</span></div></div>
+    <div class="loading" id="loading"><div class="inner"><div class="spinner"></div><span id="loadingText">불러오는 중…</span><span class="sub" id="loadingSub"></span></div></div>
+    <div class="hint" id="hint" role="status" hidden>
+      <span>빈 화면이면 논문 분석 서버가 깨어나는 중이에요. 처음엔 최대 30초쯤 걸려요.</span>
+      <button type="button" id="hintClose" aria-label="안내 닫기">×</button>
+    </div>
   </div>
 
   <script>
@@ -324,11 +380,35 @@
     var stage = document.getElementById("stage");
     var home = document.getElementById("view-home");
     var loading = document.getElementById("loading");
+    var loadingText = document.getElementById("loadingText");
+    var loadingSub = document.getElementById("loadingSub");
     var popout = document.getElementById("popout");
     var tabs = document.getElementById("tabs");
     var frames = {};   // route -> iframe (kept alive once created)
-    var loaded = {};   // route -> true once its iframe has fired load
+    var settled = {};  // route -> true a while after its iframe fired load
+    var SETTLE_MS = 10000;
     var currentRoute = "home";
+    var created = {};  // route -> time its iframe was created (ms)
+    var hint = document.getElementById("hint");
+    var hintTimer = null;
+    var hintDismissed = false;
+    var WAKE_MS = 35000;
+
+    document.getElementById("hintClose").addEventListener("click", function () {
+      hintDismissed = true;
+      hint.hidden = true;
+    });
+
+    // Show the wake-up note only on the Streamlit tool, only within ~35s of its iframe being created.
+    function updateHint(route) {
+      clearTimeout(hintTimer);
+      hint.hidden = true;
+      if (route !== "analyze" || hintDismissed || !created.analyze) return;
+      var left = created.analyze + WAKE_MS - Date.now();
+      if (left <= 0) return;
+      hint.hidden = false;
+      hintTimer = setTimeout(function () { hint.hidden = true; }, left);
+    }
 
     function routeFromHash() {
       var h = (location.hash || "#home").slice(1);
@@ -337,8 +417,16 @@
 
     function setActive(route) {
       var links = tabs.querySelectorAll("a");
+      var active = null;
       for (var i = 0; i < links.length; i++) {
-        links[i].classList.toggle("active", links[i].getAttribute("data-route") === route);
+        var on = links[i].getAttribute("data-route") === route;
+        links[i].classList.toggle("active", on);
+        if (on) active = links[i];
+      }
+      // Keep the current tool's tab visible when the menu scrolls sideways (phones).
+      if (active) {
+        var left = active.offsetLeft - (tabs.clientWidth - active.offsetWidth) / 2;
+        tabs.scrollLeft = Math.max(0, left);
       }
     }
 
@@ -350,12 +438,17 @@
       f.title = tool.title;
       f.hidden = true;
       f.addEventListener("load", function () {
-        loaded[route] = true;
-        if (currentRoute === route) loading.classList.remove("show");
+        // These apps keep drawing after "load", so leave the indicator (behind the
+        // transparent iframe) in place a while; once the app paints, it covers it anyway.
+        setTimeout(function () {
+          settled[route] = true;
+          if (currentRoute === route) loading.classList.remove("show");
+        }, SETTLE_MS);
       });
       f.src = tool.url;
       stage.insertBefore(f, loading);
       frames[route] = f;
+      created[route] = Date.now();
       return f;
     }
 
@@ -373,6 +466,7 @@
         loading.classList.remove("show");
         popout.hidden = true;
         document.title = "연구 작업실";
+        updateHint(route);
         return;
       }
 
@@ -381,11 +475,16 @@
       document.title = tool.title + " · 연구 작업실";
       popout.hidden = false;
       popout.href = tool.open;
+      loadingText.textContent = tool.title + " 여는 중…";
+      loadingSub.textContent = route === "analyze"
+        ? "처음 열 때는 서버를 깨우느라 최대 30초쯤 걸릴 수 있어요."
+        : "";
 
       var f = frames[route] || makeFrame(route);
       f.hidden = false;
-      if (loaded[route]) loading.classList.remove("show");
+      if (settled[route]) loading.classList.remove("show");
       else loading.classList.add("show");
+      updateHint(route);
     }
 
     document.querySelectorAll(".card").forEach(function (b) {
@@ -394,8 +493,10 @@
     window.addEventListener("hashchange", function () { show(routeFromHash()); });
 
     show(routeFromHash());
-    // Warm up the lightweight tools in the background so switching is instant.
+    // Warm up every tool in the background so switching is instant.
+    // The light static tools go first; the Streamlit app (slow to wake from sleep) follows.
     setTimeout(function () { ["reference", "evidence", "survey"].forEach(preload); }, 700);
+    setTimeout(function () { preload("analyze"); }, 1500);
   </script>
 </body>
 </html>
