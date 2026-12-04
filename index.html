@@ -81,11 +81,15 @@
     overflow-wrap: break-word;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    overflow: hidden;
+  }
+  /* The shell is its own fixed box, so elements that browser extensions inject into
+     <body> can't push it around or shrink it. */
+  .app {
+    position: fixed; inset: 0;
     display: grid;
     grid-template-columns: var(--sbw) minmax(0, 1fr);
-    height: 100vh;
-    height: 100dvh;
-    overflow: hidden;
+    grid-template-rows: minmax(0, 1fr);
     transition: grid-template-columns .22s cubic-bezier(.2, .7, .2, 1);
   }
   .sb-collapsed { --sbw: 80px; }
@@ -332,7 +336,7 @@
 
   /* ---------- phones ---------- */
   @media (max-width: 719px) {
-    body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+    .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
     .sidebar { display: none; }
     .mtop {
       display: flex; align-items: center; gap: 10px;
@@ -407,6 +411,7 @@
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
   </svg>
 
+  <div class="app">
   <!-- side menu (tablet / desktop) -->
   <aside class="sidebar" aria-label="연구 작업실 메뉴">
     <a class="brand" href="#home" aria-label="연구 작업실 홈">
@@ -528,6 +533,7 @@
     <a class="mtab nav-item" data-route="survey" href="#survey"><svg class="ic"><use href="#i-survey"/></svg>설문</a>
     <a class="mtab nav-item" data-route="reference" href="#reference"><svg class="ic"><use href="#i-reference"/></svg>참고문헌</a>
   </nav>
+  </div>
 
   <script>
     var TOOLS = {
